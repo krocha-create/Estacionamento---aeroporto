@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;font-family:system-ui,sans-serif}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Estacionamento Aeroportos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@700&display=swap">
+<style>
+/* barra de perfil/aeroporto, abas, um cartão por tarefa */
+:root{--bg:#f3f5f8;--card:#fff;--fg:#111827;--muted:#4b5565;--line:#dde2ea;--accent:#1d4ed8;--on:#fff;--bar:#0f1f3d;--warn:#fff4e0;--info:#e7eefc;--body:Inter,system-ui,sans-serif;--head:'Space Grotesk',Inter,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1220;--card:#161d2e;--fg:#eef1f7;--muted:#a9b3c6;--line:#2b3550;--accent:#8fb0ff;--on:#0d1220;--bar:#0a1730;--warn:#3a2d12;--info:#1c2a4d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1220;--card:#161d2e;--fg:#eef1f7;--muted:#a9b3c6;--line:#2b3550;--accent:#8fb0ff;--on:#0d1220;--bar:#0a1730;--warn:#3a2d12;--info:#1c2a4d;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--body)}
+.wrap{max-width:1100px;margin:0 auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--bar);color:#fff}
+header .wrap,.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+header .wrap{align-items:center;justify-content:space-between}
+h1,h2,.num{font-family:var(--head);margin:0}h1{font-size:24px}h2{font-size:18px}
+main.wrap,section,.view{display:flex;flex-direction:column;gap:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;min-width:0}
+button,input,.btn{font:inherit;min-height:44px;border-radius:8px}
+button,.btn{cursor:pointer;padding:0 16px;border:1px solid var(--accent);background:var(--card);color:var(--accent);font-weight:600}
+button.main,.btn.main,button[aria-pressed="true"]{background:var(--accent);color:var(--on)}
+header button{border-color:#8ea0c4;background:transparent;color:#fff}
+header button[aria-pressed="true"]{background:#fff;color:#0f1f3d}
+.btn{display:inline-flex;align-items:center}
+.btn input{position:absolute;opacity:0;width:1px;height:1px}
+.btn:focus-within,button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600}
+label.btn{flex-direction:row}
+input{padding:0 12px;border:1px solid var(--muted);background:var(--card);color:var(--fg);max-width:100%}
+.plate{text-transform:uppercase;width:190px;font-weight:700;letter-spacing:.08em}
+.muted{color:var(--muted)}
+.note{background:var(--warn);border-radius:8px;padding:10px 14px}
+#aviso,#leitura{background:var(--info);border-radius:8px;padding:10px 14px;font-weight:600}
+#foto{max-width:320px;width:100%;border-radius:8px;border:1px solid var(--line)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-size:13px;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.num{font-size:28px}
+.topo{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;justify-content:flex-end;align-items:center}
+.caixa{display:flex;border:1px solid #ffffff33;border-radius:6px;padding:2px}
+.caixa>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.caixa>div{display:flex;gap:2px}
+header .caixa button{min-height:28px;padding:0 8px;font-size:12px;border:0;border-radius:4px;color:#c3cde2}
+header .caixa button[aria-pressed="true"]{background:#ffffff26;color:#fff}
+header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;font-size:12px;font-weight:600;border:1px solid #ffffff33;color:#c3cde2}
+</style>
+
+<header><div class="wrap" style="padding-block:10px">
+  <strong style="font:700 17px var(--head)">Estacionamento Aeroportos</strong>
+  <div class="topo">
+    <div class="caixa"><span aria-hidden="true">Perfil</span><div id="perfis" role="group" aria-label="Perfil"></div></div>
+    <div class="caixa"><span aria-hidden="true">Cidade</span><div id="aeros" role="group" aria-label="Cidade"></div></div>
+    <button type="button" id="login" class="caixa">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-6 8-6s7 1.5 8 6"/></svg>
+      Login
+    </button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="row" style="justify-content:space-between"><h1 id="titulo"></h1><div class="muted">Turno aberto: <strong id="turno"></strong></div></div>
+  <div class="note">Protótipo com dados fictícios. Valores, turnos e placas são exemplos, e nada fica salvo ao recarregar.</div>
+  <nav id="abas" class="row" aria-label="Seções"></nav>
+  <div id="aviso" role="status" hidden></div>
+
+  <div class="view" data-v="patio">
+    <section>
+      <h2>Registrar entrada</h2>
+      <div class="row">
+        <label class="btn main">Abrir câmera e ler placa<input type="file" id="camera" accept="image/*" capture="environment"></label>
+      </div>
+      <img id="foto" alt="Foto da placa capturada" hidden>
+      <div id="leitura" role="status" hidden></div>
+      <div class="row">
+        <label>Placa<input id="placa" class="plate" maxlength="8" placeholder="ABC1D23" autocomplete="off"></label>
+        <button class="main" id="entrar">Registrar entrada</button>
+      </div>
+      <div class="muted">Confira a placa lida antes de registrar. Você pode corrigir ou digitar manualmente.</div>
+    </section>
+    <section>
+      <h2>No pátio (<span id="qtd"></span>)</h2>
+      <div class="row" style="align-items:center"><strong>Pagamento na saída:</strong><div id="formas" class="row"></div></div>
+      <div class="scroll"><table><thead><tr><th>Placa</th><th>Tipo</th><th>Entrada</th><th>A cobrar</th><th>Ação</th></tr></thead><tbody id="tPatio"></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="view" data-v="mensal">
+    <section><h2>Cadastrar mensalista</h2>
+      <div class="row"><label>Nome<input id="mNome"></label><label>Placa<input id="mPlaca" class="plate" maxlength="8"></label><button class="main" id="addM">Cadastrar</button></div>
+    </section>
+  </div>
+  <div class="view" data-v="mensal mensalAdm">
+    <section><h2>Mensalistas</h2><div class="scroll"><table><thead><tr><th>Nome</th><th>Placa</th></tr></thead><tbody id="tMensal"></tbody></table></div></section>
+  </div>
+
+  <div class="view" data-v="caixa">
+    <section><h2>Fechamento manual do turno</h2>
+      <div class="muted">Digite o que foi contado em cada forma de pagamento.</div>
+      <div class="scroll"><table><thead><tr><th>Forma</th><th>Sistema</th><th>Contado (R$)</th><th>Diferença</th></tr></thead><tbody id="tCaixa"></tbody></table></div>
+      <label>Observação (obrigatória se houver diferença)<input id="obs"></label>
+      <div><button class="main" id="fechar">Fechar caixa do turno</button></div>
+    </section>
+  </div>
+
+  <div class="view" data-v="resumo">
+    <div class="tiles" id="tiles"></div>
+    <section><h2>Os dois aeroportos</h2><div class="scroll"><table><thead><tr><th>Aeroporto</th><th>No pátio</th><th>Recebido</th><th>Mensalistas</th></tr></thead><tbody id="tComp"></tbody></table></div></section>
+  </div>
+  <div class="view" data-v="fech">
+    <section><h2>Fechamentos de caixa</h2><div class="scroll"><table><thead><tr><th>Turno</th><th>Sistema</th><th>Contado</th><th>Situação</th><th>Observação</th></tr></thead><tbody id="tFech"></tbody></table></div></section>
+  </div>
+  <div class="view" data-v="cad">
+    <section><h2>Valor da diária</h2><label>R$ por diária neste aeroporto<input id="diaria" inputmode="decimal" style="width:160px"></label></section>
+  </div>
+
+  <div class="view" data-v="isentos">
+    <div><button type="button" class="main" id="novoIsento" aria-controls="cadIsento" aria-expanded="false">+ Cadastrar isento</button></div>
+    <section id="cadIsento" hidden>
+      <h2>Cadastrar funcionário do aeroporto (isento)</h2>
+      <div class="row">
+        <label>Nome completo<input id="gNome"></label>
+        <label>CPF<input id="gCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></label>
+        <label>Placa<input id="gPlaca" class="plate" maxlength="8"></label>
+        <label class="btn">Ler placa pela câmera<input type="file" id="camCad" accept="image/*" capture="environment"></label>
+        <button class="main" id="addG">Cadastrar</button>
+      </div>
+      <img id="fotoCad" alt="Foto da placa para cadastro" hidden style="max-width:320px;width:100%;border-radius:8px">
+      <div id="leituraCad" class="note" role="status" hidden></div>
+    </section>
+    <section>
+      <h2>Pesquisar cliente</h2>
+      <form id="formBusca" class="row" role="search">
+        <label>Placa, CPF ou nome<input id="busca" class="busca" type="search" autocomplete="off"></label>
+        <button class="main" type="submit" aria-label="Pesquisar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+        <label class="btn">Ler placa pela câmera<input type="file" id="camBusca" accept="image/*" capture="environment"></label>
+      </form>
+      <img id="fotoBusca" alt="Foto da placa pesquisada" hidden style="max-width:320px;width:100%;border-radius:8px">
+      <div id="leituraBusca" class="note" role="status" hidden></div>
+      <div id="resultados" aria-live="polite" style="display:flex;flex-direction:column;gap:10px"></div>
+    </section>
+    <section><h2>Isentos cadastrados</h2><div class="scroll"><table><thead><tr><th>Nome</th><th>CPF</th><th>Placa</th></tr></thead><tbody id="tGer"></tbody></table></div></section>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const TURNOS = ['1º turno (06h–14h)', '2º turno (14h–22h)', '3º turno (22h–06h)'];
+const FORMAS = [['din','Dinheiro'],['car','Cartão'],['pix','Pix']];
+const NOMES = {REC:'Recife', AJU:'Aracaju'};
+const brl = (n) => n.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const num = (s) => { let t = String(s).replace(/[^\d.,]/g,''); if (t.includes(',')) t = t.replace(/\./g,'').replace(',','.'); return Math.round((parseFloat(t)||0)*100)/100; };
+const norm = (p) => String(p).toUpperCase().replace(/[^A-Z0-9]/g,'');
+const PLACA = /^[A-Z]{3}\d[A-Z0-9]\d{2}$/;
+const soma = (l) => Math.round(l.reduce((s,x) => s+x, 0)*100)/100;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+
+const novo = (diaria, patio, mensal, ger) => ({turno:0, diaria, pagos:[], fechamentos:[], patio, mensal, ger});
+const v = (placa, tipo, entrada, dias=1) => ({placa, tipo, entrada, dias});
+const dados = {
+  REC: novo('40,00', [v('EXA1A11','Diarista','Hoje 07:10'), v('EXB2B22','Mensalista','Hoje 07:45'), v('EXC3C33','Diarista','Ontem 09:00',2)], [{nome:'Mensalista Exemplo 1',placa:'EXB2B22'}], [{nome:'Servidor Exemplo 1',cpf:'00000000001',placa:'EXG4G44'}]),
+  AJU: novo('30,00', [v('EXD5D55','Diarista','Hoje 08:20')], [{nome:'Mensalista Exemplo 2',placa:'EXE6E66'}], [{nome:'Servidor Exemplo 2',cpf:'00000000002',placa:'EXF7F77'}])
+};
+let perfil = 'func', aero = 'REC', aba = 'patio', forma = 'din', leituraAtual = 0;
+const d = () => dados[aero];
+const avisar = (t) => { $('aviso').textContent = t; $('aviso').hidden = !t; };
+
+function botoes(el, lista, atual, escolher) {
+  el.replaceChildren(...lista.map(([id, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label;
+    b.setAttribute('aria-pressed', id === atual);
+    b.onclick = () => escolher(id);
+    return b;
+  }));
+}
+const linhas = (id, rows, vazio) => { $(id).innerHTML = rows.length ? rows.map((r) => '<tr>' + r.map((c) => '<td>' + c + '</td>').join('') + '</tr>').join('') : '<tr><td colspan="5">' + vazio + '</td></tr>'; };
+const recebido = (x) => soma([...x.pagos.map((p) => p.valor), ...x.fechamentos.map((f) => f.esperado)]);
+const esperado = (id) => soma(d().pagos.filter((p) => p.forma === id).map((p) => p.valor));
+
+function limpar() {
+  ['placa','mNome','mPlaca','gNome','gCpf','gPlaca','busca','obs'].forEach((i) => $(i).value = '');
+  FORMAS.forEach(([id]) => $('c_' + id).value = '');
+  leituraAtual++;
+  ['leitura','leituraBusca','leituraCad'].forEach((i) => $(i).hidden = true);
+  ['foto','fotoBusca','fotoCad'].forEach((i) => $(i).hidden = true); avisar('');
+}
+
+function difs() {
+  FORMAS.forEach(([id]) => {
+    const c = $('c_' + id).value.trim(), dif = soma([num(c), -esperado(id)]);
+    $('e_' + id).textContent = brl(esperado(id));
+    $('d_' + id).textContent = !c ? '—' : dif === 0 ? 'Confere' : (dif > 0 ? 'Sobra ' : 'Falta ') + brl(Math.abs(dif));
+  });
+}
+
+const mostraCpf = (c) => perfil === 'adm' ? c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '***.' + c.slice(3,6) + '.' + c.slice(6,9) + '-**';
+const simples = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+function pesquisar() {
+  const q = $('busca').value.trim();
+  if (!q) return $('resultados').replaceChildren();
+  const digitos = /^[\d.\-\s]+$/.test(q) ? q.replace(/\D/g, '') : '';
+  const placa = norm(q), nome = simples(q);
+  const bate = (p) => simples(p.nome).includes(nome) || (placa.length >= 3 && p.placa.includes(placa)) || (digitos.length === 11 && p.cpf === digitos);
+  const achados = [...d().ger.filter(bate).map((p) => [p, true]), ...d().mensal.filter(bate).map((p) => [p, false])];
+  $('resultados').innerHTML = achados.length ? achados.map(([p, isento]) =>
+    '<div class="res' + (isento ? ' isento' : '') + '"><span class="selo">' + (isento ? 'Funcionário do aeroporto · Não paga' : 'Mensalista') + '</span><strong>' + esc(p.nome) + '</strong><span>Placa ' + esc(p.placa) + (p.cpf ? ' · CPF ' + mostraCpf(p.cpf) : '') + '</span></div>').join('')
+    : '<div class="res"><strong>Nenhum cadastro encontrado em ' + NOMES[aero] + '.</strong><span>Não consta como isento.</span></div>';
+}
+
+function render() {
+  const adm = perfil === 'adm', x = d();
+  botoes($('perfis'), [['func','Funcionário'],['adm','ADM']], perfil, (id) => { perfil = id; aba = id === 'adm' ? 'resumo' : 'patio'; limpar(); render(); });
+  botoes($('aeros'), Object.entries(NOMES), aero, (id) => { aero = id; limpar(); render(); });
+  botoes($('abas'), adm ? [['resumo','Visão geral'],['fech','Fechamentos'],['mensalAdm','Mensalistas'],['isentos','Isentos do aeroporto'],['cad','Valor da diária']] : [['patio','Entrada e saída'],['mensal','Mensalistas'],['isentos','Isentos do aeroporto'],['caixa','Fechamento de caixa']], aba, (id) => { aba = id; avisar(''); render(); });
+  botoes($('formas'), FORMAS, forma, (id) => { forma = id; render(); });
+  $('titulo').textContent = (adm ? 'Painel do ADM' : 'Painel do Funcionário') + ' · ' + NOMES[aero];
+  $('turno').textContent = TURNOS[x.turno];
+  document.querySelectorAll('.view').forEach((el) => el.hidden = !el.dataset.v.split(' ').includes(aba));
+  $('qtd').textContent = x.patio.length;
+  linhas('tPatio', x.patio.map((c) => [esc(c.placa), c.tipo, c.entrada, c.tipo === 'Diarista' ? brl(num(x.diaria)*c.dias) + ' (' + c.dias + (c.dias > 1 ? ' diárias)' : ' diária)') : c.tipo === 'Isento (aeroporto)' ? 'Isento' : 'Mensalidade', '<button type="button" data-sair="' + esc(c.placa) + '">Registrar saída</button>']), 'Pátio vazio');
+  linhas('tMensal', x.mensal.map((m) => [esc(m.nome), esc(m.placa)]), 'Nenhum mensalista');
+  linhas('tGer', x.ger.map((m) => [esc(m.nome), mostraCpf(m.cpf), esc(m.placa)]), 'Nenhum isento cadastrado');
+  pesquisar();
+  linhas('tComp', Object.entries(NOMES).map(([id, n]) => [n, dados[id].patio.length, brl(recebido(dados[id])), dados[id].mensal.length]), '');
+  linhas('tFech', x.fechamentos.map((f) => [f.turno, brl(f.esperado), brl(f.contado), f.situacao, esc(f.obs)]), 'Nenhum caixa fechado ainda');
+  $('tiles').innerHTML = [['Veículos no pátio', x.patio.length], ['Recebido em diárias', brl(recebido(x))], ['Caixas fechados', x.fechamentos.length], ['Isentos no pátio', x.patio.filter((c) => c.tipo === 'Isento (aeroporto)').length]].map(([l, n]) => '<section><div class="muted">' + l + '</div><div class="num">' + n + '</div></section>').join('');
+  if (document.activeElement !== $('diaria')) $('diaria').value = x.diaria;
+  difs();
+}
+
+$('tCaixa').innerHTML = FORMAS.map(([id, l]) => '<tr><td>' + l + '</td><td id="e_' + id + '"></td><td><input id="c_' + id + '" inputmode="decimal" placeholder="0,00" aria-label="Valor contado em ' + l + '" style="width:130px"></td><td id="d_' + id + '"></td></tr>').join('');
+$('tCaixa').oninput = difs;
+$('diaria').oninput = () => { d().diaria = $('diaria').value; render(); };
+
+// Leitura da placa pela foto
+let samplePromise = window.claude?.use ? window.claude.use('sample').catch(() => null) : Promise.resolve(null);
+function ligarCamera(camId, fotoId, msgId, campoId, depois) {
+ $(camId).onchange = async () => {
+  const file = $(camId).files[0];
+  $(camId).value = '';
+  const status = (t) => { $(msgId).textContent = t; $(msgId).hidden = !t; };
+  if (!file) return;
+  const minha = ++leituraAtual;
+  const fr = new FileReader();
+  fr.onload = () => { if (minha === leituraAtual) { $(fotoId).src = fr.result; $(fotoId).hidden = false; } };
+  fr.readAsDataURL(file);
+  $(campoId).value = '';
+  if (depois) depois();
+  status('Lendo a placa...');
+  const manual = ' Digite a placa manualmente.';
+  try {
+    const sample = await samplePromise;
+    const caps = sample && await sample.limits().catch(() => null);
+    if (minha !== leituraAtual) return;
+    if (!caps?.images) return status('A leitura automática não está disponível nesta visualização.' + manual);
+    const r = await sample.json('A imagem é a foto de um veículo em um estacionamento no Brasil. Leia a placa (formato ABC1234 ou Mercosul ABC1D23). Responda apenas com JSON: {"placa":"ABC1D23"}. Se não houver placa totalmente legível, responda {"placa":null}. Não adivinhe caracteres.', {images: file});
+    if (minha !== leituraAtual) return;
+    const placa = norm(r?.placa || '');
+    if (!PLACA.test(placa)) return status('Não consegui ler a placa. Tire outra foto mais perto.' + manual);
+    $(campoId).value = placa;
+    status('Placa lida: ' + placa + '. Confira antes de continuar.');
+    if (depois) depois();
+  } catch (e) {
+    if (minha !== leituraAtual) return;
+    const msg = {not_granted:'A leitura não foi autorizada.', rate_limited:'Limite de uso atingido. Tente mais tarde.', image_rejected:'Essa imagem não foi aceita. Tire outra foto.', session_expired:'Entre novamente na sua conta Claude.'}[e?.code] || 'Não foi possível ler a foto agora.';
+    status(msg + manual);
+  }
+};
+}
+ligarCamera('camera', 'foto', 'leitura', 'placa');
+ligarCamera('camBusca', 'fotoBusca', 'leituraBusca', 'busca', pesquisar);
+ligarCamera('camCad', 'fotoCad', 'leituraCad', 'gPlaca');
+const abrirCadastro = (abrir) => {
+  $('cadIsento').hidden = !abrir;
+  $('novoIsento').setAttribute('aria-expanded', abrir);
+  $('novoIsento').textContent = abrir ? 'Fechar cadastro' : '+ Cadastrar isento';
+};
+$('novoIsento').onclick = () => { const abrir = $('cadIsento').hidden; abrirCadastro(abrir); if (abrir) $('gNome').focus(); };
+$('login').onclick = () => avisar('Login com usuário e senha ficará disponível na versão real. Neste protótipo, escolha o perfil ao lado.');
+$('busca').oninput = pesquisar;
+$('formBusca').onsubmit = (e) => { e.preventDefault(); pesquisar(); };
+
+$('entrar').onclick = () => {
+  const x = d(), placa = norm($('placa').value);
+  if (!PLACA.test(placa)) return avisar('Informe uma placa válida (ABC1234 ou ABC1D23).');
+  if (x.patio.some((c) => c.placa === placa)) return avisar('A placa ' + placa + ' já está no pátio.');
+  const tipo = x.ger.some((g) => g.placa === placa) ? 'Isento (aeroporto)' : x.mensal.some((m) => m.placa === placa) ? 'Mensalista' : 'Diarista';
+  x.patio.push(v(placa, tipo, 'Hoje ' + new Date().toTimeString().slice(0,5)));
+  limpar(); render(); avisar('Entrada registrada: ' + placa + ' (' + tipo + ').');
+};
+
+$('tPatio').onclick = (ev) => {
+  const placa = ev.target.dataset.sair;
+  if (!placa) return;
+  const x = d(), c = x.patio.find((i) => i.placa === placa);
+  const valor = c.tipo === 'Diarista' ? num(x.diaria) * c.dias : 0;
+  x.patio = x.patio.filter((i) => i !== c);
+  if (valor) x.pagos.push({forma, valor});
+  render();
+  avisar('Saída de ' + placa + ': ' + (valor ? brl(valor) + ' em ' + FORMAS.find((f) => f[0] === forma)[1] + '.' : 'sem cobrança na saída (' + c.tipo + ').'));
+};
+
+function cadastrar(chave, nomeId, placaId) {
+  const x = d(), nome = $(nomeId).value.trim(), placa = norm($(placaId).value);
+  if (!nome || !PLACA.test(placa)) return avisar('Preencha o nome e uma placa válida.');
+  if ([...x.mensal, ...x.ger].some((i) => i.placa === placa)) return avisar('A placa ' + placa + ' já está cadastrada.');
+  x[chave].push({nome, placa});
+  $(nomeId).value = ''; $(placaId).value = '';
+  render(); avisar('Cadastro feito: ' + nome + '.');
+}
+$('addM').onclick = () => cadastrar('mensal', 'mNome', 'mPlaca');
+$('addG').onclick = () => {
+  const x = d(), nome = $('gNome').value.trim(), cpf = $('gCpf').value.replace(/\D/g, ''), placa = norm($('gPlaca').value);
+  if (!nome || cpf.length !== 11 || !PLACA.test(placa)) return avisar('Preencha nome, CPF com 11 dígitos e uma placa válida.');
+  if ([...x.mensal, ...x.ger].some((i) => i.placa === placa)) return avisar('A placa ' + placa + ' já está cadastrada.');
+  if (x.ger.some((i) => i.cpf === cpf)) return avisar('Esse CPF já está cadastrado como isento.');
+  x.ger.push({nome, cpf, placa});
+  x.patio.forEach((c) => { if (c.placa === placa) c.tipo = 'Isento (aeroporto)'; });
+  limpar(); abrirCadastro(false); render(); avisar('Cadastro feito: ' + nome + ' (isento).');
+};
+
+$('fechar').onclick = () => {
+  const x = d(), obs = $('obs').value.trim();
+  if (FORMAS.some(([id]) => !$('c_' + id).value.trim())) return avisar('Preencha as três formas (use 0 se não houve).');
+  const dif = FORMAS.map(([id, l]) => [l, soma([num($('c_' + id).value), -esperado(id)])]).filter((i) => i[1] !== 0);
+  if (dif.length && !obs) return avisar('Há diferença no caixa. Escreva uma observação para fechar.');
+  const turno = TURNOS[x.turno];
+  const situacao = dif.length ? dif.map(([l, n]) => l + (n > 0 ? ' sobra ' : ' falta ') + brl(Math.abs(n))).join('; ') : 'Conferido';
+  x.fechamentos.push({turno, esperado: soma(x.pagos.map((p) => p.valor)), contado: soma(FORMAS.map(([id]) => num($('c_' + id).value))), situacao, obs: obs || '—'});
+  x.pagos = []; x.turno = (x.turno + 1) % 3;
+  limpar(); render(); avisar('Caixa do ' + turno + ' fechado: ' + situacao + '.');
+};
+
+render();
+</script>
+
+</body>
+</html>
