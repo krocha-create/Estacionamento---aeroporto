@@ -63,6 +63,9 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
 .res.isento{border:2px solid #15803d}
 .selo{align-self:flex-start;border-radius:20px;padding:4px 12px;font-weight:700;background:var(--info)}
 .isento .selo{background:#15803d;color:#fff}
+.avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--info);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;flex:none}
+.quem{display:flex;gap:12px;align-items:center}
+.quem span{display:block}
 </style>
 
 <header><div class="wrap" style="padding-block:10px">
@@ -81,6 +84,7 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
   <div class="row" style="justify-content:space-between"><h1 id="titulo"></h1><div class="muted">Turno aberto: <strong id="turno"></strong></div></div>
   <div class="note">Protótipo com dados fictícios. Valores, turnos e placas são exemplos, e nada fica salvo ao recarregar.</div>
   <div id="barraColab" class="row" style="justify-content:space-between">
+    <span id="minhaFoto"></span>
     <label>Colaborador (simulação de login)<select id="quem"></select></label>
     <button type="button" id="btnMsg" class="sino" aria-expanded="false" aria-controls="msgBox"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Mensagens <span id="badge" class="badge"></span></button>
   </div>
@@ -210,6 +214,10 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
     <section>
       <label>Nome completo<input id="cNome" autocomplete="off"></label>
       <label>CPF<input id="cCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></label>
+      <div id="cFotoBox" class="row" style="align-items:center">
+        <span id="cFotoVer"></span>
+        <label class="btn">Adicionar foto<input type="file" id="cFoto" accept="image/*"></label>
+      </div>
       <label id="cTelBox">Telefone com DDD<input id="cTel" inputmode="tel" maxlength="16"></label>
       <label>Placa do carro<input id="cPlaca" class="plate" maxlength="8" placeholder="ABC1D23"></label>
       <label>Modelo do carro<input id="cModelo"></label><label>Cor<input id="cCor"></label>
@@ -437,14 +445,42 @@ $('tPend').onclick = (ev) => {
 // equipe e mensagens
 const paraMim = (x, p) => x.msgs.filter((m) => m.para === 'todos' || m.para === p.cpf);
 const opcao = (v, t, sel) => '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>';
+const iniciais = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((t) => t[0].toUpperCase()).join('');
+const avatar = (p) => p.foto ? '<img class="avatar" src="' + p.foto + '" alt="Foto de ' + esc(p.nome) + '">' : '<span class="avatar" aria-hidden="true">' + esc(iniciais(p.nome)) + '</span>';
+// reduz a foto para um quadrado pequeno
+function lerFoto(file, pronto) {
+  const falhou = () => { const t = 'Não consegui abrir essa imagem. Escolha outra foto.'; if (cliente) { $('cAviso').textContent = t; $('cAviso').hidden = false; } else avisar(t); };
+  const fr = new FileReader();
+  fr.onerror = falhou;
+  fr.onload = () => {
+    const img = new Image();
+    img.onerror = falhou;
+    img.onload = () => {
+      const c = document.createElement('canvas'), lado = Math.min(img.width, img.height);
+      c.width = c.height = 240;
+      c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 240, 240);
+      pronto(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+let fotoForm = '';
+$('cFoto').onchange = () => {
+  const f = $('cFoto').files[0];
+  $('cFoto').value = '';
+  if (f) lerFoto(f, (url) => { fotoForm = url; $('cFotoVer').innerHTML = avatar({foto: url, nome: $('cNome').value || 'colaborador'}); });
+};
 function ficha(p, i, lista) {
-  return '<div class="res" data-i="' + i + '" data-lista="' + lista + '"><strong>' + esc(p.nome) + '</strong><span>CPF ' + mostraCpf(p.cpf) + (p.tel ? ' · ' + esc(p.tel) : '') + '</span>' +
+  return '<div class="res" data-i="' + i + '" data-lista="' + lista + '"><div class="quem">' + avatar(p) + '<div><strong>' + esc(p.nome) + '</strong><span>CPF ' + mostraCpf(p.cpf) + (p.tel ? ' · ' + esc(p.tel) : '') + '</span></div></div>' +
+    '<label class="btn">' + (p.foto ? 'Trocar foto' : 'Adicionar foto') + '<input type="file" accept="image/*" data-foto></label>' +
     '<label>Cargo<select data-cargo>' + opcao('', 'Escolha o cargo', !p.cargo) + CARGOS.map((c) => opcao(c, c, c === p.cargo)).join('') + '</select></label>' +
     '<span>Permissões</span><div class="checks">' + PERMS.map(([id, l]) => '<label><input type="checkbox" value="' + id + '"' + (p.perm.includes(id) ? ' checked' : '') + '>' + l + '</label>').join('') + '</div>' +
     '<div class="row">' + (lista === 'cand' ? '<button type="button" class="main" data-acao="confirmar">Confirmar</button><button type="button" data-acao="recusar">Recusar</button>' : '<button type="button" data-acao="salvar">Salvar alterações</button><button type="button" data-acao="remover">Remover acesso</button>') + '</div></div>';
 }
 function equipeRender(adm, x, eu) {
   $('barraColab').hidden = adm;
+  $('minhaFoto').innerHTML = eu ? avatar(eu) : '';
   $('semAcesso').hidden = adm || !!eu?.perm.length;
   $('quem').innerHTML = x.equipe.map((p) => opcao(p.cpf, p.nome + ' · ' + p.cargo, p.cpf === quem)).join('');
   const minhas = eu ? paraMim(x, eu) : [];
@@ -500,6 +536,20 @@ function decidir(ev) {
   render();
   avisar({confirmar:'Colaborador confirmado: ', salvar:'Alterações salvas: ', recusar:'Cadastro recusado: ', remover:'Acesso removido: '}[acao] + p.nome + '.');
 }
+function trocarFoto(ev) {
+  const campo = ev.target;
+  if (!campo.matches('[data-foto]') || !campo.files[0]) return;
+  const card = campo.closest('[data-i]'), p = d()[card.dataset.lista][Number(card.dataset.i)];
+  lerFoto(campo.files[0], (url) => {
+    p.foto = url;
+    // atualiza só o cartão, sem perder cargo e permissões ainda não salvos
+    card.querySelector('.avatar').outerHTML = avatar(p);
+    campo.parentElement.firstChild.textContent = 'Trocar foto';
+    campo.value = '';
+  });
+}
+$('listaCand').onchange = trocarFoto;
+$('listaEquipe').onchange = trocarFoto;
 $('listaCand').onclick = decidir;
 $('listaEquipe').onclick = decidir;
 
@@ -515,6 +565,8 @@ function abrirCliente(tipo, cidade, previa) {
   $('cPag').style.display = tipo === 'mensalista' ? 'flex' : 'none';
   const colab = tipo === 'colaborador';
   $('cTelBox').hidden = !colab;
+  $('cFotoBox').hidden = !colab;
+  fotoForm = ''; $('cFotoVer').innerHTML = '';
   ['cPlaca','cModelo','cCor'].forEach((i) => $(i).parentElement.hidden = colab);
   $('cTitulo').textContent = {mensalista:'Cadastro de mensalista', isento:'Cadastro de funcionário do aeroporto (isento)', colaborador:'Cadastro de colaborador'}[tipo] + ' · ' + NOMES[cidade];
   window.scrollTo(0, 0);
@@ -527,8 +579,8 @@ $('cForm').onsubmit = (ev) => {
   ev.preventDefault();
   const mensal = cliente.tipo === 'mensalista', x = dados[cliente.cidade];
   if (cliente.tipo === 'colaborador') {
-    const r = {nome: $('cNome').value.trim(), cpf: $('cCpf').value.replace(/\D/g, ''), tel: $('cTel').value.trim(), cargo: '', perm: []};
-    let e = !r.nome.includes(' ') ? 'Informe o nome completo.' : r.cpf.length !== 11 ? 'Informe o CPF com 11 dígitos.' : r.tel.replace(/\D/g, '').length < 10 ? 'Informe o telefone com DDD.' : '';
+    const r = {nome: $('cNome').value.trim(), cpf: $('cCpf').value.replace(/\D/g, ''), tel: $('cTel').value.trim(), foto: fotoForm, cargo: '', perm: []};
+    let e = !r.nome.includes(' ') ? 'Informe o nome completo.' : r.cpf.length !== 11 ? 'Informe o CPF com 11 dígitos.' : r.tel.replace(/\D/g, '').length < 10 ? 'Informe o telefone com DDD.' : !r.foto ? 'Adicione uma foto.' : '';
     if (!e && cliente.previa && [...x.equipe, ...x.cand].some((p) => p.cpf === r.cpf)) e = 'Esse CPF já está cadastrado.';
     $('cAviso').hidden = false;
     if (e) { $('cAviso').textContent = e; return; }
