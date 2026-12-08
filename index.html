@@ -90,6 +90,10 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
     <span id="minhaFoto"></span>
     <label>Colaborador (simulação de login)<select id="quem"></select></label>
   </div>
+  <div id="barraSom" class="row" style="align-items:center">
+    <button type="button" id="btnSom" aria-pressed="false">Ativar alerta sonoro</button>
+    <span class="muted" id="somTexto"></span>
+  </div>
   <div id="alerta" role="alert" hidden><strong id="alertaTexto"></strong><button type="button" id="alertaVer">Ver agora</button></div>
   <section id="msgBox" hidden><h2>Tarefas e avisos</h2><div id="msgLista" style="display:flex;flex-direction:column;gap:10px"></div></section>
   <div id="semAcesso" class="note" hidden>Sem permissões liberadas. Fale com o ADM.</div>
@@ -445,6 +449,45 @@ $('tPend').onclick = (ev) => {
   render(); avisar((aprovar !== undefined ? 'Aprovado: ' : 'Recusado: ') + r.nome + '.');
 };
 
+// alerta sonoro: só toca para quem autorizou
+let audio = null;
+const comSom = new Set(), jaTocou = new Set();
+function bip() {
+  if (!audio) return;
+  audio.resume().catch(() => {});
+  [0, 0.22].forEach((inicio) => {
+    const osc = audio.createOscillator(), vol = audio.createGain(), t = audio.currentTime + inicio;
+    osc.frequency.value = 880;
+    vol.gain.setValueAtTime(0.25, t);
+    vol.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+    osc.connect(vol).connect(audio.destination);
+    osc.start(t); osc.stop(t + 0.18);
+  });
+}
+function alertaSom(adm, x, eu) {
+  const ligado = !!eu && comSom.has(eu.cpf);
+  $('barraSom').hidden = adm || !eu;
+  $('btnSom').setAttribute('aria-pressed', ligado);
+  $('btnSom').textContent = ligado ? 'Desativar alerta sonoro' : 'Ativar alerta sonoro';
+  $('somTexto').textContent = ligado ? 'Som autorizado.' : 'O som só toca com a sua autorização.';
+  if (adm || !ligado) return;
+  const novas = paraMim(x, eu).filter((m) => !m.lidos.includes(eu.cpf) && !jaTocou.has(m.id + ':' + eu.cpf));
+  if (!novas.length) return;
+  novas.forEach((m) => jaTocou.add(m.id + ':' + eu.cpf));
+  bip();
+}
+$('btnSom').onclick = () => {
+  if (!quem) return;
+  if (comSom.has(quem)) { comSom.delete(quem); return render(); }
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return avisar('Este navegador não permite tocar o alerta.');
+  audio = audio || new Ctx();
+  comSom.add(quem);
+  const x = d(), eu = x.equipe.find((p) => p.cpf === quem);
+  paraMim(x, eu).forEach((m) => jaTocou.add(m.id + ':' + quem));
+  bip(); render(); avisar('Alerta sonoro ativado. Você ouviu um som de teste?');
+};
+
 // equipe e mensagens
 const paraMim = (x, p) => x.msgs.filter((m) => m.para === 'todos' || m.para === p.cpf);
 const opcao = (v, t, sel) => '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>';
@@ -482,6 +525,7 @@ function ficha(p, i, lista) {
     '<div class="row">' + (lista === 'cand' ? '<button type="button" class="main" data-acao="confirmar">Confirmar</button><button type="button" data-acao="recusar">Recusar</button>' : '<button type="button" data-acao="salvar">Salvar alterações</button><button type="button" data-acao="remover">Remover acesso</button>') + '</div></div>';
 }
 function equipeRender(adm, x, eu) {
+  alertaSom(adm, x, eu);
   $('barraColab').hidden = adm;
   $('minhaFoto').innerHTML = eu ? avatar(eu) : '';
   $('semAcesso').hidden = adm || !!eu?.perm.length;
