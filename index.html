@@ -33,6 +33,7 @@ header button[aria-pressed="true"]{background:#fff;color:#0f1f3d}
 .btn:focus-within,button:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
 label{display:flex;flex-direction:column;gap:6px;font-weight:600}
 label.btn{flex-direction:row}
+select{font:inherit;min-height:44px;border-radius:8px;padding:0 8px;border:1px solid var(--muted);background:var(--card);color:var(--fg)}
 input{padding:0 12px;border:1px solid var(--muted);background:var(--card);color:var(--fg);max-width:100%}
 .plate{text-transform:uppercase;width:190px;font-weight:700;letter-spacing:.08em}
 .muted{color:var(--muted)}
@@ -65,7 +66,7 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
   </div>
 </div></header>
 
-<main class="wrap">
+<main class="wrap" id="painel">
   <div class="row" style="justify-content:space-between"><h1 id="titulo"></h1><div class="muted">Turno aberto: <strong id="turno"></strong></div></div>
   <div class="note">Protótipo com dados fictícios. Valores, turnos e placas são exemplos, e nada fica salvo ao recarregar.</div>
   <nav id="abas" class="row" aria-label="Seções"></nav>
@@ -93,12 +94,21 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
   </div>
 
   <div class="view" data-v="mensal">
+    <section>
+      <h2>Cadastro pelo próprio cliente</h2>
+      <div class="row"><button type="button" class="main" data-share="mensalista">Compartilhar link de cadastro</button><button type="button" data-previa="mensalista">Ver formulário do cliente</button></div>
+      <div data-caixa="mensalista" class="note" hidden>
+        <div>Link (disponível quando o site público estiver atualizado):</div>
+        <strong data-url="mensalista" style="word-break:break-all;user-select:all"></strong>
+        <div style="margin-top:8px"><button type="button" data-copiar="mensalista">Copiar link</button></div>
+      </div>
+    </section>
     <section><h2>Cadastrar mensalista</h2>
-      <div class="row"><label>Nome<input id="mNome"></label><label>Placa<input id="mPlaca" class="plate" maxlength="8"></label><button class="main" id="addM">Cadastrar</button></div>
+      <div class="row"><label>Nome completo<input id="mNome"></label><label>CPF<input id="mCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></label><label>Placa<input id="mPlaca" class="plate" maxlength="8"></label><label>Modelo do carro<input id="mModelo"></label><label>Cor<input id="mCor"></label><label>Forma de pagamento<select id="mForma"><option value="">Escolha</option><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select></label><label>Data de pagamento<input id="mData" type="date"></label><button class="main" id="addM">Cadastrar</button></div>
     </section>
   </div>
   <div class="view" data-v="mensal mensalAdm">
-    <section><h2>Mensalistas</h2><div class="scroll"><table><thead><tr><th>Nome</th><th>Placa</th></tr></thead><tbody id="tMensal"></tbody></table></div></section>
+    <section><h2>Mensalistas</h2><div class="scroll"><table><thead><tr><th>Nome</th><th>CPF</th><th>Placa</th><th>Carro</th><th>Pagamento</th></tr></thead><tbody id="tMensal"></tbody></table></div></section>
   </div>
 
   <div class="view" data-v="caixa">
@@ -128,7 +138,7 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
       <div class="row">
         <label>Nome completo<input id="gNome"></label>
         <label>CPF<input id="gCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></label>
-        <label>Placa<input id="gPlaca" class="plate" maxlength="8"></label>
+        <label>Placa<input id="gPlaca" class="plate" maxlength="8"></label><label>Modelo do carro<input id="gModelo"></label><label>Cor<input id="gCor"></label>
         <label class="btn">Ler placa pela câmera<input type="file" id="camCad" accept="image/*" capture="environment"></label>
         <button class="main" id="addG">Cadastrar</button>
       </div>
@@ -146,8 +156,35 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
       <div id="leituraBusca" class="note" role="status" hidden></div>
       <div id="resultados" aria-live="polite" style="display:flex;flex-direction:column;gap:10px"></div>
     </section>
-    <section><h2>Isentos cadastrados</h2><div class="scroll"><table><thead><tr><th>Nome</th><th>CPF</th><th>Placa</th></tr></thead><tbody id="tGer"></tbody></table></div></section>
+    <section>
+      <h2>Cadastro pelo próprio cliente</h2>
+      <div class="row"><button type="button" class="main" data-share="isento">Compartilhar link de cadastro</button><button type="button" data-previa="isento">Ver formulário do cliente</button></div>
+      <div data-caixa="isento" class="note" hidden>
+        <div>Link (disponível quando o site público estiver atualizado):</div>
+        <strong data-url="isento" style="word-break:break-all;user-select:all"></strong>
+        <div style="margin-top:8px"><button type="button" data-copiar="isento">Copiar link</button></div>
+      </div>
+    </section>
+    <section id="secPend"><h2>Aguardando aprovação do ADM</h2><div class="scroll"><table><thead><tr><th>Nome</th><th>CPF</th><th>Placa</th><th>Ação</th></tr></thead><tbody id="tPend"></tbody></table></div></section>
+    <section><h2>Isentos cadastrados</h2><div class="scroll"><table><thead><tr><th>Nome</th><th>CPF</th><th>Placa</th><th>Carro</th></tr></thead><tbody id="tGer"></tbody></table></div></section>
   </div>
+</main>
+
+<main class="wrap" id="cliente" hidden>
+  <h1 id="cTitulo"></h1>
+  <div class="note">Demonstração. Não digite dados reais: este formulário ainda não envia nem guarda informações.</div>
+  <div id="cAviso" class="note" role="status" hidden></div>
+  <form id="cForm" novalidate>
+    <section>
+      <label>Nome completo<input id="cNome" autocomplete="off"></label>
+      <label>CPF<input id="cCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></label>
+      <label>Placa do carro<input id="cPlaca" class="plate" maxlength="8" placeholder="ABC1D23"></label>
+      <label>Modelo do carro<input id="cModelo"></label><label>Cor<input id="cCor"></label>
+      <div id="cPag" style="display:flex;flex-direction:column;gap:14px"><label>Forma de pagamento<select id="cForma"><option value="">Escolha</option><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select></label><label>Data de pagamento<input id="cData" type="date"></label></div>
+      <button class="main" type="submit">Enviar cadastro</button>
+    </section>
+  </form>
+  <div><button type="button" id="cVoltar" hidden>Voltar ao painel</button></div>
 </main>
 
 <script>
@@ -162,7 +199,7 @@ const PLACA = /^[A-Z]{3}\d[A-Z0-9]\d{2}$/;
 const soma = (l) => Math.round(l.reduce((s,x) => s+x, 0)*100)/100;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 
-const novo = (diaria, patio, mensal, ger) => ({turno:0, diaria, pagos:[], fechamentos:[], patio, mensal, ger});
+const novo = (diaria, patio, mensal, ger) => ({pend:[], turno:0, diaria, pagos:[], fechamentos:[], patio, mensal, ger});
 const v = (placa, tipo, entrada, dias=1) => ({placa, tipo, entrada, dias});
 const dados = {
   REC: novo('40,00', [v('EXA1A11','Diarista','Hoje 07:10'), v('EXB2B22','Mensalista','Hoje 07:45'), v('EXC3C33','Diarista','Ontem 09:00',2)], [{nome:'Mensalista Exemplo 1',placa:'EXB2B22'}], [{nome:'Servidor Exemplo 1',cpf:'00000000001',placa:'EXG4G44'}]),
@@ -186,9 +223,10 @@ const recebido = (x) => soma([...x.pagos.map((p) => p.valor), ...x.fechamentos.m
 const esperado = (id) => soma(d().pagos.filter((p) => p.forma === id).map((p) => p.valor));
 
 function limpar() {
-  ['placa','mNome','mPlaca','gNome','gCpf','gPlaca','busca','obs'].forEach((i) => $(i).value = '');
+  ['placa','mNome','mCpf','mPlaca','mModelo','mCor','mForma','mData','gNome','gCpf','gPlaca','gModelo','gCor','busca','obs'].forEach((i) => $(i).value = '');
   FORMAS.forEach(([id]) => $('c_' + id).value = '');
   leituraAtual++;
+  document.querySelectorAll('[data-caixa]').forEach((el) => el.hidden = true);
   ['leitura','leituraBusca','leituraCad'].forEach((i) => $(i).hidden = true);
   ['foto','fotoBusca','fotoCad'].forEach((i) => $(i).hidden = true); avisar('');
 }
@@ -201,7 +239,7 @@ function difs() {
   });
 }
 
-const mostraCpf = (c) => perfil === 'adm' ? c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '***.' + c.slice(3,6) + '.' + c.slice(6,9) + '-**';
+const mostraCpf = (c) => !c ? '—' : perfil === 'adm' ? c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '***.' + c.slice(3,6) + '.' + c.slice(6,9) + '-**';
 const simples = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 function pesquisar() {
@@ -227,8 +265,9 @@ function render() {
   document.querySelectorAll('.view').forEach((el) => el.hidden = !el.dataset.v.split(' ').includes(aba));
   $('qtd').textContent = x.patio.length;
   linhas('tPatio', x.patio.map((c) => [esc(c.placa), c.tipo, c.entrada, c.tipo === 'Diarista' ? brl(num(x.diaria)*c.dias) + ' (' + c.dias + (c.dias > 1 ? ' diárias)' : ' diária)') : c.tipo === 'Isento (aeroporto)' ? 'Isento' : 'Mensalidade', '<button type="button" data-sair="' + esc(c.placa) + '">Registrar saída</button>']), 'Pátio vazio');
-  linhas('tMensal', x.mensal.map((m) => [esc(m.nome), esc(m.placa)]), 'Nenhum mensalista');
-  linhas('tGer', x.ger.map((m) => [esc(m.nome), mostraCpf(m.cpf), esc(m.placa)]), 'Nenhum isento cadastrado');
+  linhas('tMensal', x.mensal.map((m) => [esc(m.nome), mostraCpf(m.cpf), esc(m.placa), carroTxt(m), m.forma ? esc(m.forma) + ' · ' + dataBr(m.data) : '—']), 'Nenhum mensalista');
+  linhas('tPend', x.pend.map((m, i) => [esc(m.nome), mostraCpf(m.cpf), esc(m.placa), adm ? '<button type="button" data-aprovar="' + i + '">Aprovar</button> <button type="button" data-recusar="' + i + '">Recusar</button>' : 'Aguardando ADM']), 'Nenhum pedido');
+  linhas('tGer', x.ger.map((m) => [esc(m.nome), mostraCpf(m.cpf), esc(m.placa), carroTxt(m)]), 'Nenhum isento cadastrado');
   pesquisar();
   linhas('tComp', Object.entries(NOMES).map(([id, n]) => [n, dados[id].patio.length, brl(recebido(dados[id])), dados[id].mensal.length]), '');
   linhas('tFech', x.fechamentos.map((f) => [f.turno, brl(f.esperado), brl(f.contado), f.situacao, esc(f.obs)]), 'Nenhum caixa fechado ainda');
@@ -309,24 +348,98 @@ $('tPatio').onclick = (ev) => {
   avisar('Saída de ' + placa + ': ' + (valor ? brl(valor) + ' em ' + FORMAS.find((f) => f[0] === forma)[1] + '.' : 'sem cobrança na saída (' + c.tipo + ').'));
 };
 
-function cadastrar(chave, nomeId, placaId) {
-  const x = d(), nome = $(nomeId).value.trim(), placa = norm($(placaId).value);
-  if (!nome || !PLACA.test(placa)) return avisar('Preencha o nome e uma placa válida.');
-  if ([...x.mensal, ...x.ger].some((i) => i.placa === placa)) return avisar('A placa ' + placa + ' já está cadastrada.');
-  x[chave].push({nome, placa});
-  $(nomeId).value = ''; $(placaId).value = '';
-  render(); avisar('Cadastro feito: ' + nome + '.');
+const carroTxt = (m) => m.modelo ? esc(m.modelo) + ' · ' + esc(m.cor) : '—';
+const dataBr = (t) => t ? t.split('-').reverse().join('/') : '—';
+
+// lê e valida os campos com o prefixo informado; devolve [dados, erro]
+function ler(p, comPagamento) {
+  const val = (c) => $(p + c).value.trim();
+  const r = {nome: val('Nome'), cpf: val('Cpf').replace(/\D/g, ''), placa: norm(val('Placa')), modelo: val('Modelo'), cor: val('Cor')};
+  if (comPagamento) { r.forma = val('Forma'); r.data = val('Data'); }
+  if (!r.nome.includes(' ')) return [r, 'Informe o nome completo.'];
+  if (r.cpf.length !== 11) return [r, 'Informe o CPF com 11 dígitos.'];
+  if (!PLACA.test(r.placa)) return [r, 'Informe uma placa válida (ABC1234 ou ABC1D23).'];
+  if (!r.modelo || !r.cor) return [r, 'Informe o modelo e a cor do carro.'];
+  if (comPagamento && (!r.forma || !r.data)) return [r, 'Informe a forma e a data de pagamento.'];
+  return [r, ''];
 }
-$('addM').onclick = () => cadastrar('mensal', 'mNome', 'mPlaca');
-$('addG').onclick = () => {
-  const x = d(), nome = $('gNome').value.trim(), cpf = $('gCpf').value.replace(/\D/g, ''), placa = norm($('gPlaca').value);
-  if (!nome || cpf.length !== 11 || !PLACA.test(placa)) return avisar('Preencha nome, CPF com 11 dígitos e uma placa válida.');
-  if ([...x.mensal, ...x.ger].some((i) => i.placa === placa)) return avisar('A placa ' + placa + ' já está cadastrada.');
-  if (x.ger.some((i) => i.cpf === cpf)) return avisar('Esse CPF já está cadastrado como isento.');
-  x.ger.push({nome, cpf, placa});
-  x.patio.forEach((c) => { if (c.placa === placa) c.tipo = 'Isento (aeroporto)'; });
-  limpar(); abrirCadastro(false); render(); avisar('Cadastro feito: ' + nome + ' (isento).');
+function repetido(x, r) {
+  const todos = [...x.mensal, ...x.ger, ...x.pend];
+  if (todos.some((i) => i.placa === r.placa)) return 'A placa ' + r.placa + ' já está cadastrada.';
+  if (todos.some((i) => i.cpf === r.cpf)) return 'Esse CPF já está cadastrado.';
+  return '';
+}
+const marcarPatio = (x, placa, tipo) => x.patio.forEach((c) => { if (c.placa === placa) c.tipo = tipo; });
+
+$('addM').onclick = () => {
+  const x = d(), [r, erro] = ler('m', true), e = erro || repetido(x, r);
+  if (e) return avisar(e);
+  x.mensal.push(r); marcarPatio(x, r.placa, 'Mensalista');
+  limpar(); render(); avisar('Mensalista cadastrado: ' + r.nome + '.');
 };
+$('addG').onclick = () => {
+  const x = d(), [r, erro] = ler('g', false), e = erro || repetido(x, r);
+  if (e) return avisar(e);
+  x.ger.push(r); marcarPatio(x, r.placa, 'Isento (aeroporto)');
+  limpar(); abrirCadastro(false); render(); avisar('Cadastro feito: ' + r.nome + ' (isento).');
+};
+$('tPend').onclick = (ev) => {
+  const {aprovar, recusar} = ev.target.dataset, i = aprovar ?? recusar;
+  if (i === undefined) return;
+  const x = d(), [r] = x.pend.splice(Number(i), 1);
+  if (aprovar !== undefined) { x.ger.push(r); marcarPatio(x, r.placa, 'Isento (aeroporto)'); }
+  render(); avisar((aprovar !== undefined ? 'Aprovado: ' : 'Recusado: ') + r.nome + '.');
+};
+
+// link e formulário do cliente
+const SITE = 'https://krocha-create.github.io/Estacionamento---aeroporto/';
+const urlCadastro = (tipo) => SITE + '#cadastro-' + tipo + '-' + aero.toLowerCase();
+let cliente = null;
+function abrirCliente(tipo, cidade, previa) {
+  cliente = {tipo, cidade, previa};
+  $('painel').hidden = true; document.querySelector('.topo').hidden = true;
+  $('cliente').hidden = false; $('cForm').hidden = false; $('cForm').reset();
+  $('cAviso').hidden = true; $('cVoltar').hidden = !previa;
+  $('cPag').style.display = tipo === 'mensalista' ? 'flex' : 'none';
+  $('cTitulo').textContent = (tipo === 'mensalista' ? 'Cadastro de mensalista' : 'Cadastro de colaborador do aeroporto') + ' · ' + NOMES[cidade];
+  window.scrollTo(0, 0);
+}
+function fecharCliente() {
+  cliente = null; $('cliente').hidden = true; $('painel').hidden = false; document.querySelector('.topo').hidden = false; render();
+}
+$('cVoltar').onclick = fecharCliente;
+$('cForm').onsubmit = (ev) => {
+  ev.preventDefault();
+  const mensal = cliente.tipo === 'mensalista', x = dados[cliente.cidade];
+  const [r, erro] = ler('c', mensal), e = erro || (cliente.previa ? repetido(x, r) : '');
+  $('cAviso').hidden = false;
+  if (e) { $('cAviso').textContent = e; return; }
+  if (cliente.previa) {
+    (mensal ? x.mensal : x.pend).push(r);
+    if (mensal) marcarPatio(x, r.placa, 'Mensalista');
+    $('cAviso').textContent = mensal ? 'Cadastro recebido. Veja na lista de mensalistas.' : 'Cadastro recebido. Aguarda aprovação do ADM.';
+  } else {
+    $('cAviso').textContent = 'Formulário preenchido corretamente. Por ser uma demonstração, nada foi enviado nem salvo.';
+  }
+  $('cForm').hidden = true;
+};
+document.querySelectorAll('[data-share]').forEach((b) => b.onclick = () => {
+  const t = b.dataset.share;
+  document.querySelector('[data-url="' + t + '"]').textContent = urlCadastro(t);
+  document.querySelector('[data-caixa="' + t + '"]').hidden = false;
+});
+document.querySelectorAll('[data-copiar]').forEach((b) => b.onclick = async () => {
+  const el = document.querySelector('[data-url="' + b.dataset.copiar + '"]');
+  try { await navigator.clipboard.writeText(el.textContent); avisar('Link copiado.'); }
+  catch { getSelection().selectAllChildren(el); avisar('Selecione o link e copie.'); }
+});
+document.querySelectorAll('[data-previa]').forEach((b) => b.onclick = () => abrirCliente(b.dataset.previa, aero, true));
+function rotear() {
+  const m = location.hash.match(/^#cadastro-(mensalista|isento)-(rec|aju)$/);
+  if (m) abrirCliente(m[1], m[2].toUpperCase(), false);
+  else if (cliente && !cliente.previa) fecharCliente();
+}
+window.addEventListener('hashchange', rotear);
 
 $('fechar').onclick = () => {
   const x = d(), obs = $('obs').value.trim();
@@ -341,6 +454,7 @@ $('fechar').onclick = () => {
 };
 
 render();
+rotear();
 </script>
 
 </body>
