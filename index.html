@@ -66,6 +66,8 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
 .avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--info);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px;flex:none}
 .quem{display:flex;gap:12px;align-items:center}
 .quem span{display:block}
+.caixa>span.badge{position:static;width:auto;height:auto;clip-path:none;overflow:visible}
+#alerta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:2px solid #b91c1c;background:var(--card);border-radius:8px;padding:10px 14px}
 </style>
 
 <header><div class="wrap" style="padding-block:10px">
@@ -73,10 +75,11 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
   <div class="topo">
     <div class="caixa"><span aria-hidden="true">Perfil</span><div id="perfis" role="group" aria-label="Perfil"></div></div>
     <div class="caixa"><span aria-hidden="true">Cidade</span><div id="aeros" role="group" aria-label="Cidade"></div></div>
+    <div style="display:flex;gap:6px"><button type="button" id="btnMsg" class="caixa" aria-expanded="false" aria-controls="msgBox" aria-label="Mensagens"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span id="badge" class="badge"></span></button>
     <button type="button" id="login" class="caixa">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-6 8-6s7 1.5 8 6"/></svg>
       Login
-    </button>
+    </button></div>
   </div>
 </div></header>
 
@@ -86,8 +89,8 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
   <div id="barraColab" class="row" style="justify-content:space-between">
     <span id="minhaFoto"></span>
     <label>Colaborador (simulação de login)<select id="quem"></select></label>
-    <button type="button" id="btnMsg" class="sino" aria-expanded="false" aria-controls="msgBox"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Mensagens <span id="badge" class="badge"></span></button>
   </div>
+  <div id="alerta" role="alert" hidden><strong id="alertaTexto"></strong><button type="button" id="alertaVer">Ver agora</button></div>
   <section id="msgBox" hidden><h2>Tarefas e avisos</h2><div id="msgLista" style="display:flex;flex-direction:column;gap:10px"></div></section>
   <div id="semAcesso" class="note" hidden>Sem permissões liberadas. Fale com o ADM.</div>
   <nav id="abas" class="row" aria-label="Seções"></nav>
@@ -486,6 +489,11 @@ function equipeRender(adm, x, eu) {
   const minhas = eu ? paraMim(x, eu) : [];
   const novas = minhas.filter((m) => !m.lidos.includes(eu.cpf)).length;
   $('badge').textContent = novas; $('badge').hidden = !novas;
+  $('btnMsg').hidden = adm;
+  $('btnMsg').setAttribute('aria-label', novas ? 'Mensagens: ' + novas + ' não lidas' : 'Mensagens');
+  $('alerta').hidden = adm || !novas;
+  const texto = novas === 1 ? 'Você tem 1 mensagem nova.' : 'Você tem ' + novas + ' mensagens novas.';
+  if ($('alertaTexto').textContent !== texto) $('alertaTexto').textContent = texto;
   if (adm) { $('msgBox').hidden = true; $('btnMsg').setAttribute('aria-expanded', false); }
   $('msgLista').innerHTML = minhas.length ? minhas.slice().reverse().map((m) => '<div class="res"><span class="selo">' + m.tipo + '</span><span>' + esc(m.texto) + '</span><span class="muted">Enviado às ' + m.hora + '</span>' +
     (m.tipo === 'Tarefa' ? (m.feitos.includes(eu.cpf) ? '<strong>Concluída</strong>' : '<div><button type="button" data-feito="' + m.id + '">Marcar como concluída</button></div>') : '') + '</div>').join('') : '<span class="muted">Nenhuma mensagem.</span>';
@@ -508,8 +516,9 @@ $('quem').onchange = () => { quem = $('quem').value; $('msgBox').hidden = true; 
 $('btnMsg').onclick = () => {
   const abrir = $('msgBox').hidden;
   $('msgBox').hidden = !abrir; $('btnMsg').setAttribute('aria-expanded', abrir);
-  if (abrir) { marcarLidas(); render(); }
+  if (abrir) { marcarLidas(); render(); $('msgBox').scrollIntoView({block: 'nearest'}); }
 };
+$('alertaVer').onclick = () => { $('msgBox').hidden = true; $('btnMsg').onclick(); };
 $('msgLista').onclick = (ev) => {
   const id = Number(ev.target.dataset.feito);
   if (!id) return;
