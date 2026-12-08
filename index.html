@@ -45,6 +45,12 @@ th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);white-spa
 th{font-size:13px;color:var(--muted)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
 .num{font-size:28px}
+.sino{display:inline-flex;gap:8px;align-items:center}
+.badge{background:#b91c1c;color:#fff;border-radius:12px;min-width:22px;padding:0 6px;font-size:12px;font-weight:700;text-align:center}
+.checks{display:flex;flex-wrap:wrap;gap:14px}
+.checks label{flex-direction:row;align-items:center;font-weight:400}
+.checks input{min-height:20px;width:20px}
+textarea{font:inherit;width:100%;min-height:80px;border-radius:8px;padding:10px;border:1px solid var(--muted);background:var(--card);color:var(--fg)}
 .topo{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;justify-content:flex-end;align-items:center}
 .caixa{display:flex;border:1px solid #ffffff33;border-radius:6px;padding:2px}
 .caixa>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -52,6 +58,11 @@ th{font-size:13px;color:var(--muted)}
 header .caixa button{min-height:28px;padding:0 8px;font-size:12px;border:0;border-radius:4px;color:#c3cde2}
 header .caixa button[aria-pressed="true"]{background:#ffffff26;color:#fff}
 header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;font-size:12px;font-weight:600;border:1px solid #ffffff33;color:#c3cde2}
+.busca{width:min(320px,100%)}
+.res{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.res.isento{border:2px solid #15803d}
+.selo{align-self:flex-start;border-radius:20px;padding:4px 12px;font-weight:700;background:var(--info)}
+.isento .selo{background:#15803d;color:#fff}
 </style>
 
 <header><div class="wrap" style="padding-block:10px">
@@ -69,6 +80,12 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
 <main class="wrap" id="painel">
   <div class="row" style="justify-content:space-between"><h1 id="titulo"></h1><div class="muted">Turno aberto: <strong id="turno"></strong></div></div>
   <div class="note">Protótipo com dados fictícios. Valores, turnos e placas são exemplos, e nada fica salvo ao recarregar.</div>
+  <div id="barraColab" class="row" style="justify-content:space-between">
+    <label>Colaborador (simulação de login)<select id="quem"></select></label>
+    <button type="button" id="btnMsg" class="sino" aria-expanded="false" aria-controls="msgBox"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Mensagens <span id="badge" class="badge"></span></button>
+  </div>
+  <section id="msgBox" hidden><h2>Tarefas e avisos</h2><div id="msgLista" style="display:flex;flex-direction:column;gap:10px"></div></section>
+  <div id="semAcesso" class="note" hidden>Sem permissões liberadas. Fale com o ADM.</div>
   <nav id="abas" class="row" aria-label="Seções"></nav>
   <div id="aviso" role="status" hidden></div>
 
@@ -168,6 +185,21 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
     <section id="secPend"><h2>Aguardando aprovação do ADM</h2><div class="scroll"><table><thead><tr><th>Nome</th><th>CPF</th><th>Placa</th><th>Ação</th></tr></thead><tbody id="tPend"></tbody></table></div></section>
     <section><h2>Isentos cadastrados</h2><div class="scroll"><table><thead><tr><th>Nome</th><th>CPF</th><th>Placa</th><th>Carro</th></tr></thead><tbody id="tGer"></tbody></table></div></section>
   </div>
+
+  <div class="view" data-v="equipe">
+    <section><h2>Cadastro de colaboradores</h2>
+      <div class="row"><button type="button" class="main" data-share="colaborador">Compartilhar link de cadastro</button><button type="button" data-previa="colaborador">Ver formulário do colaborador</button></div>
+      <div data-caixa="colaborador" class="note" hidden><div>Link:</div><strong data-url="colaborador" style="word-break:break-all;user-select:all"></strong><div style="margin-top:8px"><button type="button" data-copiar="colaborador">Copiar link</button></div></div>
+    </section>
+    <section><h2>Enviar tarefa ou aviso</h2>
+      <div class="row"><label>Para<select id="msgPara"></select></label><label>Tipo<select id="msgTipo"><option>Tarefa</option><option>Aviso</option></select></label></div>
+      <label>Mensagem<textarea id="msgTexto" maxlength="500"></textarea></label>
+      <div><button type="button" class="main" id="msgEnviar">Enviar</button></div>
+      <div class="scroll"><table><thead><tr><th>Para</th><th>Tipo</th><th>Mensagem</th><th>Situação</th></tr></thead><tbody id="tMsgs"></tbody></table></div>
+    </section>
+    <section><h2>Aguardando confirmação</h2><div id="listaCand" style="display:flex;flex-direction:column;gap:10px"></div></section>
+    <section><h2>Colaboradores ativos</h2><div id="listaEquipe" style="display:flex;flex-direction:column;gap:10px"></div></section>
+  </div>
 </main>
 
 <main class="wrap" id="cliente" hidden>
@@ -178,6 +210,7 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
     <section>
       <label>Nome completo<input id="cNome" autocomplete="off"></label>
       <label>CPF<input id="cCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></label>
+      <label id="cTelBox">Telefone com DDD<input id="cTel" inputmode="tel" maxlength="16"></label>
       <label>Placa do carro<input id="cPlaca" class="plate" maxlength="8" placeholder="ABC1D23"></label>
       <label>Modelo do carro<input id="cModelo"></label><label>Cor<input id="cCor"></label>
       <div id="cPag" style="display:flex;flex-direction:column;gap:14px"><label>Forma de pagamento<select id="cForma"><option value="">Escolha</option><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select></label><label>Data de pagamento<input id="cData" type="date"></label></div>
@@ -199,12 +232,18 @@ const PLACA = /^[A-Z]{3}\d[A-Z0-9]\d{2}$/;
 const soma = (l) => Math.round(l.reduce((s,x) => s+x, 0)*100)/100;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 
-const novo = (diaria, patio, mensal, ger) => ({pend:[], turno:0, diaria, pagos:[], fechamentos:[], patio, mensal, ger});
+const PERMS = [['patio','Entrada e saída'],['mensal','Mensalistas'],['isentos','Isentos do aeroporto'],['caixa','Fechamento de caixa']];
+const CARGOS = ['Atendente','Operador de caixa','Supervisor de turno'];
+let quem = '', seq = 0;
+const exemplo = (n, cpf) => ({nome:'Colaborador Exemplo ' + n, cpf, tel:'', cargo:'Supervisor de turno', perm:PERMS.map((p) => p[0])});
+const novo = (diaria, patio, mensal, ger) => ({cand:[], msgs:[], equipe:[], pend:[], turno:0, diaria, pagos:[], fechamentos:[], patio, mensal, ger});
 const v = (placa, tipo, entrada, dias=1) => ({placa, tipo, entrada, dias});
 const dados = {
   REC: novo('40,00', [v('EXA1A11','Diarista','Hoje 07:10'), v('EXB2B22','Mensalista','Hoje 07:45'), v('EXC3C33','Diarista','Ontem 09:00',2)], [{nome:'Mensalista Exemplo 1',placa:'EXB2B22'}], [{nome:'Servidor Exemplo 1',cpf:'00000000001',placa:'EXG4G44'}]),
   AJU: novo('30,00', [v('EXD5D55','Diarista','Hoje 08:20')], [{nome:'Mensalista Exemplo 2',placa:'EXE6E66'}], [{nome:'Servidor Exemplo 2',cpf:'00000000002',placa:'EXF7F77'}])
 };
+dados.REC.equipe.push(exemplo(1, '00000000011'));
+dados.AJU.equipe.push(exemplo(2, '00000000022'));
 let perfil = 'func', aero = 'REC', aba = 'patio', forma = 'din', leituraAtual = 0;
 const d = () => dados[aero];
 const avisar = (t) => { $('aviso').textContent = t; $('aviso').hidden = !t; };
@@ -223,7 +262,7 @@ const recebido = (x) => soma([...x.pagos.map((p) => p.valor), ...x.fechamentos.m
 const esperado = (id) => soma(d().pagos.filter((p) => p.forma === id).map((p) => p.valor));
 
 function limpar() {
-  ['placa','mNome','mCpf','mPlaca','mModelo','mCor','mForma','mData','gNome','gCpf','gPlaca','gModelo','gCor','busca','obs'].forEach((i) => $(i).value = '');
+  ['placa','mNome','mCpf','mPlaca','mModelo','mCor','mForma','mData','gNome','gCpf','gPlaca','gModelo','gCor','msgTexto','busca','obs'].forEach((i) => $(i).value = '');
   FORMAS.forEach(([id]) => $('c_' + id).value = '');
   leituraAtual++;
   document.querySelectorAll('[data-caixa]').forEach((el) => el.hidden = true);
@@ -256,11 +295,14 @@ function pesquisar() {
 
 function render() {
   const adm = perfil === 'adm', x = d();
-  botoes($('perfis'), [['func','Funcionário'],['adm','ADM']], perfil, (id) => { perfil = id; aba = id === 'adm' ? 'resumo' : 'patio'; limpar(); render(); });
+  botoes($('perfis'), [['func','Colaborador'],['adm','ADM']], perfil, (id) => { perfil = id; aba = id === 'adm' ? 'resumo' : 'patio'; limpar(); render(); });
   botoes($('aeros'), Object.entries(NOMES), aero, (id) => { aero = id; limpar(); render(); });
-  botoes($('abas'), adm ? [['resumo','Visão geral'],['fech','Fechamentos'],['mensalAdm','Mensalistas'],['isentos','Isentos do aeroporto'],['cad','Valor da diária']] : [['patio','Entrada e saída'],['mensal','Mensalistas'],['isentos','Isentos do aeroporto'],['caixa','Fechamento de caixa']], aba, (id) => { aba = id; avisar(''); render(); });
+  const eu = x.equipe.find((p) => p.cpf === quem) || x.equipe[0];
+  quem = eu ? eu.cpf : '';
+  if (!adm && !(eu && eu.perm.includes(aba))) aba = eu?.perm[0] || '';
+  botoes($('abas'), adm ? [['resumo','Visão geral'],['fech','Fechamentos'],['mensalAdm','Mensalistas'],['isentos','Isentos do aeroporto'],['equipe','Equipe'],['cad','Valor da diária']] : PERMS.filter(([id]) => eu?.perm.includes(id)), aba, (id) => { aba = id; avisar(''); render(); });
   botoes($('formas'), FORMAS, forma, (id) => { forma = id; render(); });
-  $('titulo').textContent = (adm ? 'Painel do ADM' : 'Painel do Funcionário') + ' · ' + NOMES[aero];
+  $('titulo').textContent = (adm ? 'Painel do ADM' : 'Painel do Colaborador') + ' · ' + NOMES[aero];
   $('turno').textContent = TURNOS[x.turno];
   document.querySelectorAll('.view').forEach((el) => el.hidden = !el.dataset.v.split(' ').includes(aba));
   $('qtd').textContent = x.patio.length;
@@ -274,6 +316,7 @@ function render() {
   $('tiles').innerHTML = [['Veículos no pátio', x.patio.length], ['Recebido em diárias', brl(recebido(x))], ['Caixas fechados', x.fechamentos.length], ['Isentos no pátio', x.patio.filter((c) => c.tipo === 'Isento (aeroporto)').length]].map(([l, n]) => '<section><div class="muted">' + l + '</div><div class="num">' + n + '</div></section>').join('');
   if (document.activeElement !== $('diaria')) $('diaria').value = x.diaria;
   difs();
+  equipeRender(adm, x, eu);
 }
 
 $('tCaixa').innerHTML = FORMAS.map(([id, l]) => '<tr><td>' + l + '</td><td id="e_' + id + '"></td><td><input id="c_' + id + '" inputmode="decimal" placeholder="0,00" aria-label="Valor contado em ' + l + '" style="width:130px"></td><td id="d_' + id + '"></td></tr>').join('');
@@ -391,6 +434,75 @@ $('tPend').onclick = (ev) => {
   render(); avisar((aprovar !== undefined ? 'Aprovado: ' : 'Recusado: ') + r.nome + '.');
 };
 
+// equipe e mensagens
+const paraMim = (x, p) => x.msgs.filter((m) => m.para === 'todos' || m.para === p.cpf);
+const opcao = (v, t, sel) => '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>';
+function ficha(p, i, lista) {
+  return '<div class="res" data-i="' + i + '" data-lista="' + lista + '"><strong>' + esc(p.nome) + '</strong><span>CPF ' + mostraCpf(p.cpf) + (p.tel ? ' · ' + esc(p.tel) : '') + '</span>' +
+    '<label>Cargo<select data-cargo>' + opcao('', 'Escolha o cargo', !p.cargo) + CARGOS.map((c) => opcao(c, c, c === p.cargo)).join('') + '</select></label>' +
+    '<span>Permissões</span><div class="checks">' + PERMS.map(([id, l]) => '<label><input type="checkbox" value="' + id + '"' + (p.perm.includes(id) ? ' checked' : '') + '>' + l + '</label>').join('') + '</div>' +
+    '<div class="row">' + (lista === 'cand' ? '<button type="button" class="main" data-acao="confirmar">Confirmar</button><button type="button" data-acao="recusar">Recusar</button>' : '<button type="button" data-acao="salvar">Salvar alterações</button><button type="button" data-acao="remover">Remover acesso</button>') + '</div></div>';
+}
+function equipeRender(adm, x, eu) {
+  $('barraColab').hidden = adm;
+  $('semAcesso').hidden = adm || !!eu?.perm.length;
+  $('quem').innerHTML = x.equipe.map((p) => opcao(p.cpf, p.nome + ' · ' + p.cargo, p.cpf === quem)).join('');
+  const minhas = eu ? paraMim(x, eu) : [];
+  const novas = minhas.filter((m) => !m.lidos.includes(eu.cpf)).length;
+  $('badge').textContent = novas; $('badge').hidden = !novas;
+  if (adm) { $('msgBox').hidden = true; $('btnMsg').setAttribute('aria-expanded', false); }
+  $('msgLista').innerHTML = minhas.length ? minhas.slice().reverse().map((m) => '<div class="res"><span class="selo">' + m.tipo + '</span><span>' + esc(m.texto) + '</span><span class="muted">Enviado às ' + m.hora + '</span>' +
+    (m.tipo === 'Tarefa' ? (m.feitos.includes(eu.cpf) ? '<strong>Concluída</strong>' : '<div><button type="button" data-feito="' + m.id + '">Marcar como concluída</button></div>') : '') + '</div>').join('') : '<span class="muted">Nenhuma mensagem.</span>';
+  const para = $('msgPara').value;
+  $('msgPara').innerHTML = opcao('todos', 'Todos de ' + NOMES[aero]) + x.equipe.map((p) => opcao(p.cpf, p.nome, p.cpf === para)).join('');
+  linhas('tMsgs', x.msgs.map((m) => {
+    const alvo = x.equipe.filter((p) => m.para === 'todos' || m.para === p.cpf);
+    const lista = m.tipo === 'Tarefa' ? m.feitos : m.lidos;
+    return [m.para === 'todos' ? 'Todos' : esc(alvo[0]?.nome || 'Removido'), m.tipo, esc(m.texto), alvo.filter((p) => lista.includes(p.cpf)).length + ' de ' + alvo.length + (m.tipo === 'Tarefa' ? ' concluíram' : ' leram')];
+  }), 'Nenhuma mensagem enviada');
+  $('listaCand').innerHTML = x.cand.length ? x.cand.map((p, i) => ficha(p, i, 'cand')).join('') : '<span class="muted">Nenhum pedido de cadastro.</span>';
+  $('listaEquipe').innerHTML = x.equipe.length ? x.equipe.map((p, i) => ficha(p, i, 'equipe')).join('') : '<span class="muted">Nenhum colaborador ativo.</span>';
+}
+function marcarLidas() {
+  const x = d();
+  const eu = x.equipe.find((p) => p.cpf === quem);
+  if (eu) paraMim(x, eu).forEach((m) => { if (!m.lidos.includes(eu.cpf)) m.lidos.push(eu.cpf); });
+}
+$('quem').onchange = () => { quem = $('quem').value; $('msgBox').hidden = true; $('btnMsg').setAttribute('aria-expanded', false); limpar(); render(); };
+$('btnMsg').onclick = () => {
+  const abrir = $('msgBox').hidden;
+  $('msgBox').hidden = !abrir; $('btnMsg').setAttribute('aria-expanded', abrir);
+  if (abrir) { marcarLidas(); render(); }
+};
+$('msgLista').onclick = (ev) => {
+  const id = Number(ev.target.dataset.feito);
+  if (!id) return;
+  d().msgs.find((m) => m.id === id).feitos.push(quem);
+  render();
+};
+$('msgEnviar').onclick = () => {
+  const texto = $('msgTexto').value.trim();
+  if (!texto) return avisar('Escreva a mensagem antes de enviar.');
+  if (!d().equipe.length) return avisar('Não há colaboradores ativos.');
+  d().msgs.push({id: ++seq, para: $('msgPara').value, tipo: $('msgTipo').value, texto, hora: new Date().toTimeString().slice(0,5), lidos: [], feitos: []});
+  $('msgTexto').value = ''; render(); avisar('Mensagem enviada.');
+};
+function decidir(ev) {
+  const acao = ev.target.dataset.acao;
+  if (!acao) return;
+  const card = ev.target.closest('[data-i]'), x = d(), lista = x[card.dataset.lista], i = Number(card.dataset.i), p = lista[i];
+  const cargo = card.querySelector('[data-cargo]').value;
+  const perm = [...card.querySelectorAll('input:checked')].map((c) => c.value);
+  if ((acao === 'confirmar' || acao === 'salvar') && (!cargo || !perm.length)) return avisar('Escolha o cargo e pelo menos uma permissão.');
+  if (acao === 'confirmar') { lista.splice(i, 1); x.equipe.push({...p, cargo, perm}); }
+  else if (acao === 'salvar') Object.assign(p, {cargo, perm});
+  else lista.splice(i, 1);
+  render();
+  avisar({confirmar:'Colaborador confirmado: ', salvar:'Alterações salvas: ', recusar:'Cadastro recusado: ', remover:'Acesso removido: '}[acao] + p.nome + '.');
+}
+$('listaCand').onclick = decidir;
+$('listaEquipe').onclick = decidir;
+
 // link e formulário do cliente
 const SITE = 'https://krocha-create.github.io/Estacionamento---aeroporto/';
 const urlCadastro = (tipo) => SITE + '#cadastro-' + tipo + '-' + aero.toLowerCase();
@@ -401,7 +513,10 @@ function abrirCliente(tipo, cidade, previa) {
   $('cliente').hidden = false; $('cForm').hidden = false; $('cForm').reset();
   $('cAviso').hidden = true; $('cVoltar').hidden = !previa;
   $('cPag').style.display = tipo === 'mensalista' ? 'flex' : 'none';
-  $('cTitulo').textContent = (tipo === 'mensalista' ? 'Cadastro de mensalista' : 'Cadastro de colaborador do aeroporto') + ' · ' + NOMES[cidade];
+  const colab = tipo === 'colaborador';
+  $('cTelBox').hidden = !colab;
+  ['cPlaca','cModelo','cCor'].forEach((i) => $(i).parentElement.hidden = colab);
+  $('cTitulo').textContent = {mensalista:'Cadastro de mensalista', isento:'Cadastro de funcionário do aeroporto (isento)', colaborador:'Cadastro de colaborador'}[tipo] + ' · ' + NOMES[cidade];
   window.scrollTo(0, 0);
 }
 function fecharCliente() {
@@ -411,6 +526,16 @@ $('cVoltar').onclick = fecharCliente;
 $('cForm').onsubmit = (ev) => {
   ev.preventDefault();
   const mensal = cliente.tipo === 'mensalista', x = dados[cliente.cidade];
+  if (cliente.tipo === 'colaborador') {
+    const r = {nome: $('cNome').value.trim(), cpf: $('cCpf').value.replace(/\D/g, ''), tel: $('cTel').value.trim(), cargo: '', perm: []};
+    let e = !r.nome.includes(' ') ? 'Informe o nome completo.' : r.cpf.length !== 11 ? 'Informe o CPF com 11 dígitos.' : r.tel.replace(/\D/g, '').length < 10 ? 'Informe o telefone com DDD.' : '';
+    if (!e && cliente.previa && [...x.equipe, ...x.cand].some((p) => p.cpf === r.cpf)) e = 'Esse CPF já está cadastrado.';
+    $('cAviso').hidden = false;
+    if (e) { $('cAviso').textContent = e; return; }
+    if (cliente.previa) x.cand.push(r);
+    $('cAviso').textContent = cliente.previa ? 'Cadastro recebido. Aguarda confirmação do ADM.' : 'Formulário preenchido corretamente. Por ser uma demonstração, nada foi enviado nem salvo.';
+    $('cForm').hidden = true; return;
+  }
   const [r, erro] = ler('c', mensal), e = erro || (cliente.previa ? repetido(x, r) : '');
   $('cAviso').hidden = false;
   if (e) { $('cAviso').textContent = e; return; }
@@ -435,7 +560,7 @@ document.querySelectorAll('[data-copiar]').forEach((b) => b.onclick = async () =
 });
 document.querySelectorAll('[data-previa]').forEach((b) => b.onclick = () => abrirCliente(b.dataset.previa, aero, true));
 function rotear() {
-  const m = location.hash.match(/^#cadastro-(mensalista|isento)-(rec|aju)$/);
+  const m = location.hash.match(/^#cadastro-(mensalista|isento|colaborador)-(rec|aju)$/);
   if (m) abrirCliente(m[1], m[2].toUpperCase(), false);
   else if (cliente && !cliente.previa) fecharCliente();
 }
