@@ -68,6 +68,7 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
 .quem span{display:block}
 .caixa>span.badge{position:static;width:auto;height:auto;clip-path:none;overflow:visible}
 #alerta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:2px solid #b91c1c;background:var(--card);border-radius:8px;padding:10px 14px}
+#cobranca{border:2px solid #b91c1c}
 </style>
 
 <header><div class="wrap" style="padding-block:10px">
@@ -94,6 +95,7 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
     <button type="button" id="btnSom" aria-pressed="false">Ativar alerta sonoro</button>
     <span class="muted" id="somTexto"></span>
   </div>
+  <section id="cobranca" hidden><h2>Prazos vencidos</h2><div id="cobrancaLista" role="alert" style="display:flex;flex-direction:column;gap:10px"></div></section>
   <div id="alerta" role="alert" hidden><strong id="alertaTexto"></strong><button type="button" id="alertaVer">Ver agora</button></div>
   <section id="msgBox" hidden><h2>Tarefas e avisos</h2><div id="msgLista" style="display:flex;flex-direction:column;gap:10px"></div></section>
   <div id="semAcesso" class="note" hidden>Sem permissões liberadas. Fale com o ADM.</div>
@@ -202,14 +204,19 @@ header button.caixa{align-items:center;gap:4px;min-height:34px;padding:0 8px;fon
       <div class="row"><button type="button" class="main" data-share="colaborador">Compartilhar link de cadastro</button><button type="button" data-previa="colaborador">Ver formulário do colaborador</button></div>
       <div data-caixa="colaborador" class="note" hidden><div>Link:</div><strong data-url="colaborador" style="word-break:break-all;user-select:all"></strong><div style="margin-top:8px"><button type="button" data-copiar="colaborador">Copiar link</button></div></div>
     </section>
-    <section><h2>Enviar tarefa ou aviso</h2>
-      <div class="row"><label>Para<select id="msgPara"></select></label><label>Tipo<select id="msgTipo"><option>Tarefa</option><option>Aviso</option></select></label></div>
-      <label>Mensagem<textarea id="msgTexto" maxlength="500"></textarea></label>
-      <div><button type="button" class="main" id="msgEnviar">Enviar</button></div>
-      <div class="scroll"><table><thead><tr><th>Para</th><th>Tipo</th><th>Mensagem</th><th>Situação</th></tr></thead><tbody id="tMsgs"></tbody></table></div>
-    </section>
     <section><h2>Aguardando confirmação</h2><div id="listaCand" style="display:flex;flex-direction:column;gap:10px"></div></section>
     <section><h2>Colaboradores ativos</h2><div id="listaEquipe" style="display:flex;flex-direction:column;gap:10px"></div></section>
+  </div>
+
+  <div class="view" data-v="tarefas">
+    <section><h2>Enviar tarefa ou aviso</h2>
+      <div class="row"><label>Para<select id="msgPara"></select></label><label>Tipo<select id="msgTipo"><option>Tarefa</option><option>Aviso</option></select></label></div>
+      <div class="row" id="msgPrazo"><label>Dia do prazo<input type="date" id="msgData"></label><label>Horário do prazo<input type="time" id="msgHora"></label></div>
+      <label>Mensagem<textarea id="msgTexto" maxlength="500"></textarea></label>
+      <div><button type="button" class="main" id="msgEnviar">Enviar</button></div>
+    </section>
+    <div class="tiles" id="tarTiles"></div>
+    <section><h2>Acompanhamento</h2><div class="scroll"><table><thead><tr><th>Para</th><th>Tipo</th><th>Mensagem</th><th>Enviada</th><th>Prazo</th><th>Leitura</th><th>Situação</th></tr></thead><tbody id="tMsgs"></tbody></table></div></section>
   </div>
 </main>
 
@@ -277,7 +284,7 @@ const recebido = (x) => soma([...x.pagos.map((p) => p.valor), ...x.fechamentos.m
 const esperado = (id) => soma(d().pagos.filter((p) => p.forma === id).map((p) => p.valor));
 
 function limpar() {
-  ['placa','mNome','mCpf','mPlaca','mModelo','mCor','mForma','mData','gNome','gCpf','gPlaca','gModelo','gCor','msgTexto','busca','obs'].forEach((i) => $(i).value = '');
+  ['placa','mNome','mCpf','mPlaca','mModelo','mCor','mForma','mData','gNome','gCpf','gPlaca','gModelo','gCor','msgTexto','msgData','msgHora','busca','obs'].forEach((i) => $(i).value = '');
   FORMAS.forEach(([id]) => $('c_' + id).value = '');
   leituraAtual++;
   document.querySelectorAll('[data-caixa]').forEach((el) => el.hidden = true);
@@ -315,7 +322,7 @@ function render() {
   const eu = x.equipe.find((p) => p.cpf === quem) || x.equipe[0];
   quem = eu ? eu.cpf : '';
   if (!adm && !(eu && eu.perm.includes(aba))) aba = eu?.perm[0] || '';
-  botoes($('abas'), adm ? [['resumo','Visão geral'],['fech','Fechamentos'],['mensalAdm','Mensalistas'],['isentos','Isentos do aeroporto'],['equipe','Equipe'],['cad','Valor da diária']] : PERMS.filter(([id]) => eu?.perm.includes(id)), aba, (id) => { aba = id; avisar(''); render(); });
+  botoes($('abas'), adm ? [['resumo','Visão geral'],['fech','Fechamentos'],['mensalAdm','Mensalistas'],['isentos','Isentos do aeroporto'],['equipe','Equipe'],['tarefas','Tarefas e avisos'],['cad','Valor da diária']] : PERMS.filter(([id]) => eu?.perm.includes(id)), aba, (id) => { aba = id; avisar(''); render(); });
   botoes($('formas'), FORMAS, forma, (id) => { forma = id; render(); });
   $('titulo').textContent = (adm ? 'Painel do ADM' : 'Painel do Colaborador') + ' · ' + NOMES[aero];
   $('turno').textContent = TURNOS[x.turno];
@@ -464,32 +471,60 @@ function bip() {
     osc.start(t); osc.stop(t + 0.18);
   });
 }
+function pendentesDeSom(adm, x, eu) {
+  if (adm) return vencidas().map(({m, p}) => 'prazo:' + m.id + ':' + p.cpf);
+  return eu ? paraMim(x, eu).filter((m) => !m.lidos.includes(eu.cpf)).map((m) => m.id + ':' + eu.cpf) : [];
+}
 function alertaSom(adm, x, eu) {
-  const ligado = !!eu && comSom.has(eu.cpf);
-  $('barraSom').hidden = adm || !eu;
+  const chave = adm ? 'adm' : eu?.cpf, ligado = comSom.has(chave);
+  $('barraSom').hidden = !chave;
   $('btnSom').setAttribute('aria-pressed', ligado);
   $('btnSom').textContent = ligado ? 'Desativar alerta sonoro' : 'Ativar alerta sonoro';
   $('somTexto').textContent = ligado ? 'Som autorizado.' : 'O som só toca com a sua autorização.';
-  if (adm || !ligado) return;
-  const novas = paraMim(x, eu).filter((m) => !m.lidos.includes(eu.cpf) && !jaTocou.has(m.id + ':' + eu.cpf));
+  if (!ligado) return;
+  const novas = pendentesDeSom(adm, x, eu).filter((k) => !jaTocou.has(k));
   if (!novas.length) return;
-  novas.forEach((m) => jaTocou.add(m.id + ':' + eu.cpf));
+  novas.forEach((k) => jaTocou.add(k));
   bip();
 }
 $('btnSom').onclick = () => {
-  if (!quem) return;
-  if (comSom.has(quem)) { comSom.delete(quem); return render(); }
+  const adm = perfil === 'adm', chave = adm ? 'adm' : quem;
+  if (!chave) return;
+  if (comSom.has(chave)) { comSom.delete(chave); return render(); }
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return avisar('Este navegador não permite tocar o alerta.');
   audio = audio || new Ctx();
-  comSom.add(quem);
-  const x = d(), eu = x.equipe.find((p) => p.cpf === quem);
-  paraMim(x, eu).forEach((m) => jaTocou.add(m.id + ':' + quem));
+  comSom.add(chave);
+  const x = d();
+  pendentesDeSom(adm, x, x.equipe.find((p) => p.cpf === quem)).forEach((k) => jaTocou.add(k));
   bip(); render(); avisar('Alerta sonoro ativado. Você ouviu um som de teste?');
 };
 
 // equipe e mensagens
-const paraMim = (x, p) => x.msgs.filter((m) => m.para === 'todos' || m.para === p.cpf);
+const paraMim = (x, p) => x.msgs.filter((m) => m.dest.includes(p.cpf));
+const quando = (ms) => new Date(ms).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+const venceu = (m) => !!m.prazo && Date.now() >= m.prazo;
+function vencidas() {
+  return Object.keys(NOMES).flatMap((cidade) => dados[cidade].msgs.filter((m) => m.tipo === 'Tarefa' && venceu(m)).flatMap((m) =>
+    dados[cidade].equipe.filter((p) => m.dest.includes(p.cpf) && !m.feitos.includes(p.cpf)).map((p) => ({cidade, m, p}))));
+}
+function painelTarefas(adm) {
+  const atrasadas = adm ? vencidas() : [];
+  $('cobranca').hidden = !atrasadas.length;
+  const html = atrasadas.map(({cidade, m, p}) => '<div class="res"><strong>' + esc(p.nome) + ' · ' + NOMES[cidade] + '</strong><span>' + esc(m.texto) + '</span><span class="muted">Venceu em ' + quando(m.prazo) + (m.cobrados[p.cpf] ? ' · Cobrado em ' + quando(m.cobrados[p.cpf]) : '') + '</span>' +
+    '<button type="button" data-cobrar="' + m.id + '" data-cpf="' + p.cpf + '" data-cidade="' + cidade + '">' + (m.cobrados[p.cpf] ? 'Cobrar novamente' : 'Cobrar resultado') + '</button></div>').join('');
+  if ($('cobrancaLista').dataset.html !== html) { $('cobrancaLista').innerHTML = html; $('cobrancaLista').dataset.html = html; }
+
+  const x = d();
+  const itens = x.msgs.flatMap((m) => m.dest.map((cpf) => {
+    const p = x.equipe.find((i) => i.cpf === cpf);
+    const lida = m.lidos.includes(cpf), feita = m.feitos.includes(cpf), tarefa = m.tipo === 'Tarefa';
+    return {m, nome: p ? p.nome : 'Removido', lida, feita, tarefa, atrasada: !!p && tarefa && !feita && venceu(m)};
+  })).reverse();
+  linhas('tMsgs', itens.map((i) => [esc(i.nome), i.m.tipo, esc(i.m.texto), quando(i.m.enviada), i.m.prazo ? quando(i.m.prazo) : '—', i.lida ? 'Lida' : 'Não lida', !i.tarefa ? '—' : i.feita ? 'Concluída' : i.atrasada ? '<strong>Vencida</strong>' : 'Pendente']), 'Nenhuma mensagem enviada');
+  $('tarTiles').innerHTML = [['Enviadas', itens.length], ['Lidas', itens.filter((i) => i.lida).length], ['Tarefas pendentes', itens.filter((i) => i.tarefa && !i.feita).length], ['Tarefas vencidas', itens.filter((i) => i.atrasada).length]]
+    .map(([l, n]) => '<section><div class="muted">' + l + '</div><div class="num">' + n + '</div></section>').join('');
+}
 const opcao = (v, t, sel) => '<option value="' + esc(v) + '"' + (sel ? ' selected' : '') + '>' + esc(t) + '</option>';
 const iniciais = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((t) => t[0].toUpperCase()).join('');
 const avatar = (p) => p.foto ? '<img class="avatar" src="' + p.foto + '" alt="Foto de ' + esc(p.nome) + '">' : '<span class="avatar" aria-hidden="true">' + esc(iniciais(p.nome)) + '</span>';
@@ -539,15 +574,11 @@ function equipeRender(adm, x, eu) {
   const texto = novas === 1 ? 'Você tem 1 mensagem nova.' : 'Você tem ' + novas + ' mensagens novas.';
   if ($('alertaTexto').textContent !== texto) $('alertaTexto').textContent = texto;
   if (adm) { $('msgBox').hidden = true; $('btnMsg').setAttribute('aria-expanded', false); }
-  $('msgLista').innerHTML = minhas.length ? minhas.slice().reverse().map((m) => '<div class="res"><span class="selo">' + m.tipo + '</span><span>' + esc(m.texto) + '</span><span class="muted">Enviado às ' + m.hora + '</span>' +
+  $('msgLista').innerHTML = minhas.length ? minhas.slice().reverse().map((m) => '<div class="res"><span class="selo">' + m.tipo + '</span><span>' + esc(m.texto) + '</span><span class="muted">Enviado em ' + quando(m.enviada) + '</span>' + (m.prazo ? '<strong>Prazo: ' + quando(m.prazo) + (venceu(m) && !m.feitos.includes(eu.cpf) ? ' · vencido' : '') + '</strong>' : '') +
     (m.tipo === 'Tarefa' ? (m.feitos.includes(eu.cpf) ? '<strong>Concluída</strong>' : '<div><button type="button" data-feito="' + m.id + '">Marcar como concluída</button></div>') : '') + '</div>').join('') : '<span class="muted">Nenhuma mensagem.</span>';
   const para = $('msgPara').value;
   $('msgPara').innerHTML = opcao('todos', 'Todos de ' + NOMES[aero]) + x.equipe.map((p) => opcao(p.cpf, p.nome, p.cpf === para)).join('');
-  linhas('tMsgs', x.msgs.map((m) => {
-    const alvo = x.equipe.filter((p) => m.para === 'todos' || m.para === p.cpf);
-    const lista = m.tipo === 'Tarefa' ? m.feitos : m.lidos;
-    return [m.para === 'todos' ? 'Todos' : esc(alvo[0]?.nome || 'Removido'), m.tipo, esc(m.texto), alvo.filter((p) => lista.includes(p.cpf)).length + ' de ' + alvo.length + (m.tipo === 'Tarefa' ? ' concluíram' : ' leram')];
-  }), 'Nenhuma mensagem enviada');
+  painelTarefas(adm);
   $('listaCand').innerHTML = x.cand.length ? x.cand.map((p, i) => ficha(p, i, 'cand')).join('') : '<span class="muted">Nenhum pedido de cadastro.</span>';
   $('listaEquipe').innerHTML = x.equipe.length ? x.equipe.map((p, i) => ficha(p, i, 'equipe')).join('') : '<span class="muted">Nenhum colaborador ativo.</span>';
 }
@@ -570,12 +601,36 @@ $('msgLista').onclick = (ev) => {
   render();
 };
 $('msgEnviar').onclick = () => {
-  const texto = $('msgTexto').value.trim();
+  const texto = $('msgTexto').value.trim(), tipo = $('msgTipo').value, para = $('msgPara').value;
   if (!texto) return avisar('Escreva a mensagem antes de enviar.');
-  if (!d().equipe.length) return avisar('Não há colaboradores ativos.');
-  d().msgs.push({id: ++seq, para: $('msgPara').value, tipo: $('msgTipo').value, texto, hora: new Date().toTimeString().slice(0,5), lidos: [], feitos: []});
-  $('msgTexto').value = ''; render(); avisar('Mensagem enviada.');
+  const dest = d().equipe.filter((p) => para === 'todos' || p.cpf === para).map((p) => p.cpf);
+  if (!dest.length) return avisar('Não há colaboradores ativos.');
+  let prazo = null;
+  if (tipo === 'Tarefa') {
+    if (!$('msgData').value || !$('msgHora').value) return avisar('Informe o dia e o horário do prazo.');
+    prazo = new Date($('msgData').value + 'T' + $('msgHora').value).getTime();
+    if (!(prazo > Date.now())) return avisar('O prazo precisa ser depois de agora.');
+  }
+  d().msgs.push({id: ++seq, dest, tipo, texto, prazo, enviada: Date.now(), lidos: [], feitos: [], cobrados: {}});
+  $('msgTexto').value = ''; $('msgData').value = ''; $('msgHora').value = '';
+  render(); avisar('Mensagem enviada.');
 };
+$('msgTipo').onchange = () => { $('msgPrazo').hidden = $('msgTipo').value !== 'Tarefa'; };
+$('cobrancaLista').onclick = (ev) => {
+  const {cobrar, cpf, cidade} = ev.target.dataset;
+  if (!cobrar) return;
+  const x = dados[cidade], m = x.msgs.find((i) => i.id === Number(cobrar)), p = x.equipe.find((i) => i.cpf === cpf);
+  m.cobrados[cpf] = Date.now();
+  x.msgs.push({id: ++seq, dest: [cpf], tipo: 'Aviso', texto: 'Cobrança: o prazo da tarefa "' + m.texto + '" venceu em ' + quando(m.prazo) + '. Informe o resultado ao gestor.', prazo: null, enviada: Date.now(), lidos: [], feitos: [], cobrados: {}});
+  render(); avisar('Cobrança enviada para ' + p.nome + '.');
+};
+// confere os prazos com a página aberta, sem redesenhar os formulários
+setInterval(() => {
+  if (cliente) return;
+  const adm = perfil === 'adm', x = d();
+  painelTarefas(adm);
+  alertaSom(adm, x, x.equipe.find((p) => p.cpf === quem));
+}, 5000);
 function decidir(ev) {
   const acao = ev.target.dataset.acao;
   if (!acao) return;
